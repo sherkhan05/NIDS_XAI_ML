@@ -106,6 +106,53 @@ class APIClient {
       body: JSON.stringify({ status }),
     });
   }
+
+  async downloadFlows() {
+    return this.downloadCsv('/export/flows');
+  }
+
+  async downloadAlerts() {
+    return this.downloadCsv('/export/alerts');
+  }
+
+  async downloadCsv(endpoint) {
+    const url = `${API_BASE}${endpoint}`;
+    const headers = {};
+    if (this.token) {
+      headers['Authorization'] = `Basic ${btoa(this.token)}`;
+    }
+    const response = await fetch(url, {
+      method: 'GET',
+      headers,
+      credentials: 'omit',
+    });
+    if (!response.ok) {
+      let detail = `HTTP ${response.status}`;
+      try {
+        const error = await response.json();
+        detail = error.detail || error.message || detail;
+      } catch {
+        try {
+          const text = await response.text();
+          if (text) detail = text.slice(0, 200);
+        } catch { /* ignore */ }
+      }
+      throw new Error(detail);
+    }
+    return response.blob();
+  }
+
+  async downloadBlob(endpoint) {
+    const blob = await this.downloadCsv(endpoint);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', endpoint.split('/').pop() + '.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
 }
 
 const api = new APIClient();
