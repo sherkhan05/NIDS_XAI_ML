@@ -500,7 +500,7 @@ function App() {
             <option value="U2R">U2R</option>
             <option value="Normal">Normal</option>
           </select>
-          <button className="btn-dark" onClick={() => alert('Report export triggered!')}>Export Report</button>
+          <button className="btn-dark" onClick={() => api.downloadBlob('/export/flows').catch(err => alert(err.message))}>Export Report</button>
         </div>
       </div>
     )
@@ -600,7 +600,10 @@ function App() {
             </div>
           </div>
         </div>
-        <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '24px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '24px' }}>
+          <button className="btn-dark" onClick={() => api.downloadBlob('/export/alerts').catch(err => alert(err.message))}>Export Report</button>
+        </div>
+        <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '16px' }}>
           The dashboard is designed for analyst review of predictions and explanations.
         </p>
       </div>
@@ -669,7 +672,7 @@ function App() {
             <option value="U2R">U2R</option>
             <option value="Normal">Normal</option>
           </select>
-          <button className="btn-dark" onClick={() => alert('Report export triggered!')}>Export Report</button>
+          <button className="btn-dark" onClick={() => api.downloadBlob('/export/alerts').catch(err => alert(err.message))}>Export Report</button>
         </div>
       </div>
     )
