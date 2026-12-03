@@ -19,8 +19,11 @@ from datetime import datetime
 
 from fastapi import FastAPI, HTTPException, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, Field
+import csv
+import io
 import uvicorn
 
 from database import (
@@ -502,6 +505,56 @@ def update_alert(
         raise HTTPException(400, "Invalid status")
     update_alert_status(alert_id, status, user["id"])
     return {"success": True}
+
+
+@app.get("/export/flows")
+def export_flows(user=Depends(get_current_user)):
+    """Export flow analysis data as CSV."""
+    flows = get_flows(limit=1000)
+    fieldnames = [
+        'id', 'analyzed_at', 'protocol_type', 'service', 'flag', 'duration',
+        'src_bytes', 'dst_bytes', 'prediction', 'attack_score', 'model_score',
+        'low_confidence', 'top3', 'explanation'
+    ]
+
+    def iter_csv():
+        buf = io.StringIO()
+        writer = csv.DictWriter(buf, fieldnames=fieldnames, extrasaction='ignore')
+        writer.writeheader()
+        yield buf.getvalue()
+        buf.truncate(0); buf.seek(0)
+        for flow in flows:
+            writer.writerow(flow)
+            yield buf.getvalue()
+            buf.truncate(0); buf.seek(0)
+
+    return StreamingResponse(iter_csv(), media_type='text/csv',
+                             headers={"Content-Disposition": 'attachment; filename="flows_export.csv"'})
+
+
+@app.get("/export/alerts")
+def export_alerts(user=Depends(get_current_user)):
+    """Export alert data as CSV."""
+    alerts = get_alerts(limit=1000)
+    fieldnames = [
+        'id', 'flow_id', 'severity', 'status', 'created_at',
+        'protocol_type', 'service', 'flag', 'duration', 'src_bytes', 'dst_bytes',
+        'prediction', 'model_score'
+    ]
+
+    def iter_csv():
+        buf = io.StringIO()
+        writer = csv.DictWriter(buf, fieldnames=fieldnames, extrasaction='ignore')
+        writer.writeheader()
+        yield buf.getvalue()
+        buf.truncate(0); buf.seek(0)
+        for alert in alerts:
+            writer.writerow(alert)
+            yield buf.getvalue()
+            buf.truncate(0); buf.seek(0)
+
+    return StreamingResponse(iter_csv(), media_type='text/csv',
+                             headers={"Content-Disposition": 'attachment; filename="alerts_export.csv"'})
 
 
 @app.get("/eval")
